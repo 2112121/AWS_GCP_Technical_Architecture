@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWS-GCP 混合雲高可用架構 - 技術說明文檔</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0a0a0f;
+      color: #e0e0e0;
+      line-height: 1.8;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 3rem 2rem;
+    }
+
+    /* Header */
+    .doc-header {
+      text-align: center;
+      margin-bottom: 4rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .doc-title {
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa, #34d399);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1rem;
+    }
+
+    .doc-subtitle {
+      font-size: 1.2rem;
+      color: #6b7280;
+    }
+
+    .doc-meta {
+      margin-top: 1.5rem;
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      font-size: 0.9rem;
+      color: #4b5563;
+    }
+
+    /* Architecture Images Section - NEW */
+    .arch-images-section {
+      background: linear-gradient(180deg, #1a1f2e 0%, #0f1419 100%);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 2.5rem;
+      margin-bottom: 4rem;
+    }
+
+    .arch-images-title {
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: #f3f4f6;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid #3b82f6;
+    }
+
+    .arch-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .arch-tab-button {
+      background: rgba(59,130,246,0.1);
+      border: 2px solid rgba(59,130,246,0.3);
+      color: #60a5fa;
+      padding: 0.75rem 2rem;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .arch-tab-button:hover {
+      background: rgba(59,130,246,0.2);
+      border-color: rgba(59,130,246,0.5);
+      transform: translateY(-2px);
+    }
+
+    .arch-tab-button.active {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      border-color: #3b82f6;
+      color: white;
+      box-shadow: 0 5px 15px rgba(59,130,246,0.3);
+    }
+
+    .arch-image-content {
+      display: none;
+    }
+
+    .arch-image-content.active {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+
+    .arch-image-wrapper {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    }
+
+    .arch-image {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: zoom-in;
+      transition: transform 0.3s ease;
+    }
+
+    .arch-image:hover {
+      transform: scale(1.02);
+    }
+
+    .arch-image-caption {
+      text-align: center;
+      color: #9ca3af;
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+    }
+
+    .arch-controls {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .arch-control-btn {
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(139,92,246,0.3);
+    }
+
+    .arch-control-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(139,92,246,0.5);
+    }
+
+    /* Modal */
+    .arch-modal {
+      display: none;
+      position: fixed;
+      z-index: 9999;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.95);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .arch-modal.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .arch-modal-content {
+      max-width: 95%;
+      max-height: 95%;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 0 50px rgba(255,255,255,0.2);
+    }
+
+    .arch-modal-close {
+      position: absolute;
+      top: 20px;
+      right: 40px;
+      color: white;
+      font-size: 40px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      z-index: 10000;
+    }
+
+    .arch-modal-close:hover {
+      color: #3b82f6;
+      transform: rotate(90deg);
+    }
+
+    /* Section */
+    .section {
+      margin-bottom: 4rem;
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #f3f4f6;
+      margin-bottom: 2rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid #3b82f6;
+      display: inline-block;
+    }
+
+    .section-number {
+      color: #3b82f6;
+      margin-right: 0.5rem;
+    }
+
+    /* Architecture Diagram */
+    .arch-diagram {
+      background: linear-gradient(180deg, #0f1419 0%, #1a1f2e 100%);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 2.5rem;
+      margin: 2rem 0;
+      overflow-x: auto;
+    }
+
+    .arch-grid {
+      display: grid;
+      grid-template-columns: 1fr 120px 1fr;
+      gap: 1rem;
+      align-items: stretch;
+      min-width: 900px;
+    }
+
+    .cloud-section {
+      border-radius: 16px;
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    .aws-section {
+      background: linear-gradient(135deg, rgba(255,153,0,0.08), rgba(255,153,0,0.02));
+      border: 2px solid rgba(255,153,0,0.3);
+    }
+
+    .gcp-section {
+      background: linear-gradient(135deg, rgba(66,133,244,0.08), rgba(66,133,244,0.02));
+      border: 2px solid rgba(66,133,244,0.3);
+    }
+
+    .cloud-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .cloud-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.75rem;
+      color: white;
+    }
+
+    .aws-logo { background: linear-gradient(135deg, #ff9900, #ec7211); }
+    .gcp-logo { background: linear-gradient(135deg, #4285f4, #3367d6); }
+
+    .cloud-name {
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    .aws-name { color: #ff9900; }
+    .gcp-name { color: #4285f4; }
+
+    .cloud-region {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+
+    /* Component Box */
+    .component-box {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 0.75rem;
+      transition: all 0.3s ease;
+    }
+
+    .component-box:hover {
+      border-color: rgba(255,255,255,0.2);
+      transform: translateX(3px);
+    }
+
+    .component-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #e5e7eb;
+      margin-bottom: 0.25rem;
+    }
+
+    .component-desc {
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+
+    .component-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.5rem;
+    }
+
+    .tag {
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.05);
+      color: #9ca3af;
+    }
+
+    /* Connection */
+    .connection-section {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 1rem 0;
+    }
+
+    .vpn-tunnel {
+      background: linear-gradient(180deg, #8b5cf6, #6366f1);
+      border-radius: 8px;
+      padding: 1rem 0.75rem;
+      text-align: center;
+      color: white;
+      font-size: 0.75rem;
+      font-weight: 600;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .vpn-tunnel::before,
+    .vpn-tunnel::after {
+      content: '⟷';
+      position: absolute;
+      font-size: 1.2rem;
+      writing-mode: horizontal-tb;
+    }
+
+    .vpn-tunnel::before { top: -25px; }
+    .vpn-tunnel::after { bottom: -25px; }
+
+    .connection-label {
+      font-size: 0.7rem;
+      color: #6b7280;
+      text-align: center;
+      margin-top: 0.5rem;
+    }
+
+    /* Data Flow */
+    .data-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem;
+      background: rgba(6,182,212,0.1);
+      border: 1px solid rgba(6,182,212,0.3);
+      border-radius: 8px;
+      margin-top: 1rem;
+    }
+
+    .flow-item {
+      font-size: 0.8rem;
+      color: #22d3ee;
+      font-weight: 500;
+    }
+
+    .flow-arrow {
+      color: #0891b2;
+    }
+
+    /* Flowchart */
+    .flowchart {
+      background: linear-gradient(180deg, #0f1419 0%, #1a1f2e 100%);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 2.5rem;
+      margin: 2rem 0;
+    }
+
+    .flowchart-title {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #e5e7eb;
+      margin-bottom: 2rem;
+    }
+
+    .flow-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .flow-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .flow-node {
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-align: center;
+      min-width: 140px;
+      transition: all 0.3s ease;
+    }
+
+    .flow-node:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+    }
+
+    .flow-node.start { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; border-radius: 20px; }
+    .flow-node.process { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; }
+    .flow-node.decision { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1f2937; clip-path: polygon(15% 0%, 85% 0%, 100% 50%, 85% 100%, 15% 100%, 0% 50%); padding: 1rem 2rem; }
+    .flow-node.end { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; border-radius: 20px; }
+    .flow-node.action { background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white; }
+    .flow-node.data { background: linear-gradient(135deg, #06b6d4, #0891b2); color: white; }
+
+    .flow-arrow-down {
+      font-size: 1.5rem;
+      color: #4b5563;
+    }
+
+    /* Decision Flow - Proper Layout */
+    .decision-flow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+    }
+
+    /* New Flowchart Styles */
+    .fc-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem;
+    }
+
+    .fc-wrapper {
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 550px;
+      margin: 0 auto;
+    }
+
+    .fc-row {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 1.5rem;
+    }
+
+    .fc-row-branch {
+      margin-top: 0.5rem;
+    }
+
+    .fc-col-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 0.5rem;
+      position: relative;
+    }
+
+    .fc-col-left.fc-with-connector {
+      position: relative;
+    }
+
+    .fc-connector {
+      position: absolute;
+      top: 12px;
+      right: -45px;
+      width: 45px;
+      height: 2px;
+      background: #6b7280;
+    }
+
+    .fc-connector::before {
+      display: none;
+    }
+
+    .fc-connector::after {
+      display: none;
+    }
+
+    .fc-col-right {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .fc-center {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .fc-node {
+      padding: 0.875rem 1.75rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .fc-node:hover {
+      transform: scale(1.03);
+    }
+
+    .fc-start {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      border-radius: 25px;
+    }
+
+    .fc-decision {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1f2937;
+      clip-path: polygon(12% 0%, 88% 0%, 100% 50%, 88% 100%, 12% 100%, 0% 50%);
+      padding: 1rem 2.5rem;
+    }
+
+    .fc-end {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: white;
+      border-radius: 25px;
+      padding: 0.75rem 1.5rem;
+    }
+
+    .fc-action {
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      color: white;
+    }
+
+    .fc-process {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+    }
+
+    .fc-success {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      border-radius: 25px;
+    }
+
+    .fc-end-warning {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: white;
+      border-radius: 8px;
+      padding: 0.875rem 1.25rem;
+    }
+
+    .fc-arrow {
+      font-size: 1.5rem;
+      color: #6b7280;
+      padding: 0.5rem 0;
+    }
+
+    .fc-arrow-down {
+      font-size: 1.2rem;
+      color: #6b7280;
+      padding: 0.25rem 0;
+    }
+
+    .fc-branch {
+      display: flex;
+      width: 100%;
+      max-width: 500px;
+      margin: 0.5rem 0;
+    }
+
+    .fc-branch-wide {
+      display: flex;
+      width: 100%;
+      max-width: 600px;
+      margin: 0.5rem 0;
+      position: relative;
+    }
+
+    .fc-exit-branch {
+      position: absolute;
+      left: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .fc-main-branch {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .fc-branch-side {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .fc-branch-left {
+      align-items: center;
+    }
+
+    .fc-branch-right {
+      align-items: center;
+    }
+
+    .fc-label {
+      font-size: 0.85rem;
+      color: #9ca3af;
+      font-weight: 500;
+    }
+
+    .df-row {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      max-width: 450px;
+    }
+
+    .df-node {
+      padding: 0.875rem 1.75rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .df-node:hover {
+      transform: scale(1.03);
+    }
+
+    .df-start {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: white;
+      border-radius: 25px;
+    }
+
+    .df-decision {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #1f2937;
+      clip-path: polygon(12% 0%, 88% 0%, 100% 50%, 88% 100%, 12% 100%, 0% 50%);
+      padding: 1rem 2.5rem;
+    }
+
+    .df-end {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: white;
+      border-radius: 25px;
+      padding: 0.75rem 1.5rem;
+    }
+
+    .df-action {
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      color: white;
+    }
+
+    .df-process {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+    }
+
+    .df-data {
+      background: linear-gradient(135deg, #06b6d4, #0891b2);
+      color: white;
+    }
+
+    .df-arrow {
+      font-size: 1.5rem;
+      color: #6b7280;
+      padding: 0.25rem 0;
+    }
+
+    .df-branch-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin: 0.5rem 0 1rem 0;
+    }
+
+    .df-branch-left,
+    .df-branch-right {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .df-label {
+      font-size: 0.85rem;
+      color: #9ca3af;
+      font-weight: 500;
+    }
+
+    .df-two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      max-width: 400px;
+      margin: 0.75rem 0;
+    }
+
+    .df-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .flow-branch {
+      display: flex;
+      gap: 4rem;
+      margin: 1rem 0;
+    }
+
+    .flow-branch-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .flow-label {
+      font-size: 0.75rem;
+      color: #9ca3af;
+    }
+
+    /* Decision Branch - New Style */
+    .decision-branch {
+      display: flex;
+      width: 100%;
+      max-width: 500px;
+      margin: 0.5rem 0;
+      position: relative;
+    }
+
+    .branch-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .branch-right {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .branch-label-left,
+    .branch-label-right {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-bottom: 0.5rem;
+    }
+
+    .branch-line-left {
+      width: 2px;
+      height: 20px;
+      background: #4b5563;
+      margin-bottom: 0.5rem;
+    }
+
+    .branch-line-right {
+      width: 2px;
+      height: 40px;
+      background: #4b5563;
+    }
+
+    /* System Flow (Horizontal) */
+    .system-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 1.5rem;
+      background: rgba(0,0,0,0.2);
+      border-radius: 12px;
+      margin: 1.5rem 0;
+    }
+
+    .system-node {
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: white;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .system-node:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    .system-node.orange { background: linear-gradient(135deg, #f97316, #ea580c); }
+    .system-node.blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .system-node.purple { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    .system-node.cyan { background: linear-gradient(135deg, #06b6d4, #0891b2); }
+    .system-node.green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .system-node.red { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .system-node.pink { background: linear-gradient(135deg, #ec4899, #db2777); }
+
+    .system-arrow {
+      color: #4b5563;
+      font-size: 1.2rem;
+    }
+
+    .webhook-email-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* Info Box */
+    .info-box {
+      background: rgba(59,130,246,0.1);
+      border-left: 4px solid #3b82f6;
+      border-radius: 0 8px 8px 0;
+      padding: 1rem 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .info-box.warning {
+      background: rgba(245,158,11,0.1);
+      border-left-color: #f59e0b;
+    }
+
+    .info-box.success {
+      background: rgba(34,197,94,0.1);
+      border-left-color: #22c55e;
+    }
+
+    .info-box-title {
+      font-weight: 600;
+      color: #e5e7eb;
+      margin-bottom: 0.5rem;
+    }
+
+    .info-box-content {
+      font-size: 0.9rem;
+      color: #9ca3af;
+    }
+
+    /* Table */
+    .table-container {
+      overflow-x: auto;
+      margin: 1.5rem 0;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th, td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    th {
+      background: rgba(0,0,0,0.3);
+      font-weight: 600;
+      color: #9ca3af;
+      font-size: 0.85rem;
+    }
+
+    td {
+      font-size: 0.9rem;
+    }
+
+    tr:hover td {
+      background: rgba(255,255,255,0.02);
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .arch-grid { grid-template-columns: 1fr; }
+      .connection-section { display: none; }
+    }
+
+    .stat-card {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(255,255,255,0.2);
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+    }
+
+    .stat-value.green { color: #4ade80; }
+    .stat-value.blue { color: #60a5fa; }
+    .stat-value.purple { color: #c084fc; }
+    .stat-value.orange { color: #fb923c; }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-top: 0.5rem;
+    }
+
+    /* Checklist */
+    .checklist {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    @media (max-width: 768px) {
+      .checklist { grid-template-columns: 1fr; }
+    }
+
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem;
+      background: rgba(34,197,94,0.05);
+      border: 1px solid rgba(34,197,94,0.2);
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .checklist-item:hover {
+      background: rgba(34,197,94,0.1);
+      transform: translateX(5px);
+    }
+
+    .check-icon {
+      width: 24px;
+      height: 24px;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+    }
+
+    .checklist-text {
+      font-size: 0.9rem;
+      color: #d1d5db;
+    }
+
+    /* Code Block */
+    .code-block {
+      background: #0d1117;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: #e6edf3;
+      overflow-x: auto;
+      margin: 1rem 0;
+    }
+
+    /* Footer */
+    .doc-footer {
+      text-align: center;
+      padding-top: 3rem;
+      margin-top: 3rem;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      color: #4b5563;
+      font-size: 0.85rem;
+    }
+
+    /* Grid 2 column - NEW */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: all 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255,255,255,0.2);
+    }
+
+    /* Animation */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Print Styles */
+    @media print {
+      body { background: white; color: black; }
+      .arch-diagram, .flowchart { border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="doc-header">
+      <h1 class="doc-title">AWS-GCP 混合雲高可用架構</h1>
+      <p class="doc-subtitle">WordPress 跨雲災難復原技術說明文檔</p>
+      <div class="doc-meta">
+        <span>📅 2026-01-04</span>
+        <span>📄 Version 1.0</span>
+        <span>🏗️ Terraform IaC</span>
+      </div>
+    </header>
+
+    <!-- NEW: Architecture Images Section -->
+    <section class="arch-images-section">
+      <h2 class="arch-images-title">📸 架構圖展示</h2>
+
+      <div class="arch-tabs">
+        <button class="arch-tab-button active" data-arch-tab="overview-img">
+          📊 系統架構總覽圖
+        </button>
+        <button class="arch-tab-button" data-arch-tab="detailed-img">
+          🔍 詳細架構圖
+        </button>
+      </div>
+
+      <!-- Overview Image -->
+      <div class="arch-image-content active" id="overview-img">
+        <div class="arch-image-wrapper">
+          <img src="architecture-overview.png"
+               alt="系統架構總覽"
+               class="arch-image"
+               onclick="openArchModal(this.src)">
+        </div>
+        <p class="arch-image-caption">
+          展示 AWS 主服務（EKS、RDS）與 GCP 備援環境（Kubeadm、MySQL Replica）的整體架構<br>
+          包含 Route 53 流量管理、VPN 連接及 Claude AI 智能監控整合
+        </p>
+        <div class="arch-controls">
+          <button class="arch-control-btn" onclick="openArchModal('architecture-overview.png')">
+            🔍 放大查看
+          </button>
+          <button class="arch-control-btn" onclick="downloadArchImage('architecture-overview.png', '系統架構總覽.png')">
+            📥 下載圖片
+          </button>
+        </div>
+      </div>
+
+      <!-- Detailed Image -->
+      <div class="arch-image-content" id="detailed-img">
+        <div class="arch-image-wrapper">
+          <img src="architecture-detailed.png"
+               alt="詳細架構圖"
+               class="arch-image"
+               onclick="openArchModal(this.src)">
+        </div>
+        <p class="arch-image-caption">
+          完整的網路拓撲與服務組件配置，涵蓋 VPC 設計、子網規劃、<br>
+          安全群組、ALB 負載均衡器、Terraform 自動化部署及 GitHub CI/CD 流程
+        </p>
+        <div class="arch-controls">
+          <button class="arch-control-btn" onclick="openArchModal('architecture-detailed.png')">
+            🔍 放大查看
+          </button>
+          <button class="arch-control-btn" onclick="downloadArchImage('architecture-detailed.png', '詳細架構圖.png')">
+            📥 下載圖片
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal for Architecture Images -->
+    <div class="arch-modal" id="archModal" onclick="closeArchModal()">
+      <span class="arch-modal-close">&times;</span>
+      <img class="arch-modal-content" id="archModalImage">
+    </div>
+
+    <!-- 1. 架構總覽 -->
+    <section class="section">
+      <h2 class="section-title"><span class="section-number">1.</span>系統架構總覽</h2>
+
+      <div class="arch-diagram">
+        <div class="arch-grid">
+          <!-- AWS Section -->
+          <div class="cloud-section aws-section">
+            <div class="cloud-header">
+              <div class="cloud-logo aws-logo">AWS</div>
+              <div>
+                <div class="cloud-name aws-name">AWS 主站</div>
+                <div class="cloud-region">東京 ap-northeast-1</div>
+              </div>
+            </div>
+
+            <div class="component-box">
+              <div class="component-title">☸️ EKS Kubernetes Cluster</div>
+              <div class="component-desc">託管 K8s 容器編排平台</div>
+              <div class="component-tags">
+                <span class="tag">K8s 1.31</span>
+                <span class="tag">t3.medium × 2</span>
+                <span class="tag">Auto Scaling</span>
+              </div>
+            </div>
+
+            <div class="component-box">
+              <div class="component-title">🌐 應用服務</div>
+              <div class="component-tags">
+                <span class="tag">WordPress</span>
+                <span class="tag">Prometheus</span>
+                <span class="tag">Grafana</span>
+                <span class="tag">Alertmanager</span>
+                <span class="tag">K8sGPT</span>
+              </div>
+            </div>
+
+            <div class="component-box">
+              <div class="component-title">💾 RDS MySQL</div>
+              <div class="component-desc">託管關聯式資料庫 (Primary)</div>
+              <div class="component-tags">
+                <span class="tag">MySQL 8.0</span>
+                <span class="tag">db.t3.micro</span>
+                <span class="tag">Binlog: ROW</span>
+              </div>
+            </div>
+
+            <div class="component-box">
+              <div class="component-title">⚖️ Application Load Balancer</div>
+              <div class="component-desc">HTTP/HTTPS 流量入口</div>
+            </div>
+
+            <div class="component-box">
+              <div class="component-title">🔒 VPN Gateway</div>
+              <div class="component-desc">Site-to-Site VPN 端點</div>
+              <div class="component-tags">
+                <span class="tag">BGP 動態路由</span>
+                <span class="tag">IPSec IKEv2</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- VPN Connection -->
+          <div class="connection-section">
+            <div class="vpn-tunnel">
+              IPSec VPN
+            </div>
+            <div class="connection-label">BGP + 加密隧道</div>
+          </div>
+
+          <!-- GCP Section -->
+          <div class="cloud-section gcp-section">
+            <div class="cloud-header">
+              <div class="cloud-logo gcp-logo">GCP</div>
+              <div>
+                <div class="cloud-name gcp-name">GCP 災備站 (模擬地端)</div>
+                <div class="cloud-region">台灣 asia-east1</div>
+              </div>
+            </div>
+
+            <div class="component-box">
+              <div class="component-title">☸️ Kubeadm Kubernetes Cluster</div>
+              <div class="component-desc">自建 K8s 叢集 (模擬地端環境)</div>
+              <div class="component-tags">
+                <span class="tag">1 Master + 2 Workers</span>
+                <span class="tag">Calico CNI</span>
+                <span class="tag">NFS Storage</span>
+              </div>
+            </div>
+
+            <div class="component-box">
+              <div class="component-title">🌐 應用服務</div>
+              <div class="component-tags">
+                <span class="tag">WordPress (Standby)</span>
+                <span class="tag">MySQL Replica</span>
+              </div>
+            </div>
+
+            <div class="component-box">
+              <div class="component-title">💾 MySQL StatefulSet</div>
+              <div class="component-desc">自建資料庫 (Replica)</div>
+              <div class="component-tags">
+                <span class="tag">MySQL 8.0</span>
+                <span class="tag">Read-Only</span>
+                <span class="tag">Lag: 0s</span>
+              </div>
+            </div>
+
+            <div class="component-box">
+              <div class="component-title">🖥️ Control Center</div>
+              <div class="component-desc">AI 監控與自動修復中心</div>
+              <div class="component-tags">
+                <span class="tag">K8sGPT</span>
+                <span class="tag">Claude Code</span>
+                <span class="tag">Webhook</span>
+              </div>
+            </div>
+
+            <div class="component-box">
+              <div class="component-title">🔒 HA VPN Gateway</div>
+              <div class="component-desc">高可用 VPN 端點</div>
+              <div class="component-tags">
+                <span class="tag">Cloud Router</span>
+                <span class="tag">BGP Peering</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Flow -->
+        <div class="data-flow">
+          <span class="flow-item">RDS MySQL (Primary)</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-item">Binlog Replication</span>
+          <span class="flow-arrow">→</span>
+          <span class="flow-item">GCP MySQL (Replica)</span>
+          <span class="flow-arrow">|</span>
+          <span class="flow-item" style="color: #4ade80;">延遲 < 1 秒</span>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <div class="info-box-title">💡 設計理念</div>
+        <div class="info-box-content">
+          由於沒有實體機房與企業級路由器可用，選擇在 GCP 上以「自己管理」的模式建立備援環境，模擬地端常見的維運條件。使用 <strong>Kubeadm 自建叢集</strong>（而非 GKE）、<strong>MySQL StatefulSet</strong>（而非 Cloud SQL）、<strong>NFS 共享儲存</strong>，讓整套 DR 架構具備可重現性，未來可直接套用到實際的地端機房。
+        </div>
+      </div>
+
+      <!-- Key Metrics -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value green">< 1 秒</div>
+          <div class="stat-label">資料複製延遲</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value blue">10-15 分</div>
+          <div class="stat-label">RTO 目標</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value purple">99.9%</div>
+          <div class="stat-label">可用性目標</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value orange">100%</div>
+          <div class="stat-label">IaC 自動化</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 網路流量路徑 -->
+    <section class="section">
+      <h2 class="section-title"><span class="section-number">2.</span>網路流量路徑</h2>
+
+      <div class="flowchart">
+        <div class="flowchart-title">正常運作流量路徑</div>
+        <div class="system-flow">
+          <div class="system-node orange">👤 用戶</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node blue">🌐 Route53 DNS</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node purple">⚖️ AWS ALB</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node cyan">☸️ EKS WordPress</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node green">💾 RDS MySQL</div>
+        </div>
+      </div>
+
+      <div class="flowchart">
+        <div class="flowchart-title">災難切換流量路徑</div>
+        <div class="system-flow">
+          <div class="system-node orange">👤 用戶</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node blue">🌐 Route53 Failover</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node purple">🔀 GCP NodePort</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node cyan">☸️ Kubeadm WordPress</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node green">💾 GCP MySQL</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 資料庫複製架構 -->
+    <section class="section">
+      <h2 class="section-title"><span class="section-number">3.</span>資料庫複製架構</h2>
+
+      <div class="flowchart">
+        <div class="flowchart-title">MySQL Binlog 複製流程</div>
+        <div class="flow-container">
+          <div class="flow-node start">用戶寫入 (INSERT/UPDATE)</div>
+          <div class="flow-arrow-down">↓</div>
+          <div class="flow-node process">RDS 寫入 Binary Log</div>
+          <div class="flow-arrow-down">↓</div>
+          <div class="flow-node data">Binlog 透過 VPN 傳輸</div>
+          <div class="flow-arrow-down">↓</div>
+          <div class="flow-node process">GCP IO Thread 讀取</div>
+          <div class="flow-arrow-down">↓</div>
+          <div class="flow-node process">寫入 Relay Log</div>
+          <div class="flow-arrow-down">↓</div>
+          <div class="flow-node process">SQL Thread 重放</div>
+          <div class="flow-arrow-down">↓</div>
+          <div class="flow-node end">資料同步完成</div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>配置項目</th>
+              <th>AWS RDS (Master)</th>
+              <th>GCP MySQL (Slave)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Server ID</td>
+              <td>1</td>
+              <td>2</td>
+            </tr>
+            <tr>
+              <td>Binlog 格式</td>
+              <td>ROW</td>
+              <td>ROW</td>
+            </tr>
+            <tr>
+              <td>讀寫模式</td>
+              <td>Read/Write</td>
+              <td>Read-Only</td>
+            </tr>
+            <tr>
+              <td>複製模式</td>
+              <td>-</td>
+              <td>單線程 + IDEMPOTENT</td>
+            </tr>
+            <tr>
+              <td>Binlog 保留</td>
+              <td>168 小時 (7 天)</td>
+              <td>-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-box success">
+        <div class="info-box-title">✅ 複製狀態</div>
+        <div class="info-box-content">
+          Slave_IO_Running: Yes | Slave_SQL_Running: Yes | Seconds_Behind_Master: 0
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 監控與自動修復流程 -->
+    <section class="section">
+      <h2 class="section-title"><span class="section-number">4.</span>監控與 AI 自動修復流程</h2>
+
+      <div class="flowchart">
+        <div class="flowchart-title">告警處理與自動修復流程</div>
+        <div class="system-flow">
+          <div class="system-node red">📊 Prometheus</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node pink">🔔 Alertmanager</div>
+          <span class="system-arrow">→</span>
+          <div class="webhook-email-group">
+            <div class="system-node purple">🔗 Webhook</div>
+            <div class="system-node orange" style="margin-top: 0.5rem;">📧 Email 通知</div>
+          </div>
+          <span class="system-arrow">→</span>
+          <div class="system-node cyan">🖥️ Control Center</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node blue">🔍 K8sGPT</div>
+          <span class="system-arrow">→</span>
+          <div class="system-node green">🤖 Claude Code</div>
+        </div>
+        <div style="text-align: center; margin-top: 1rem; font-size: 0.8rem; color: #6b7280;">
+          ※ Webhook 觸發時同時發送 Email 通知管理員
+        </div>
+      </div>
+
+      <div class="flowchart">
+        <div class="flowchart-title">AI Agent 決策流程</div>
+        <div class="fc-wrapper">
+          <!-- Row 1: Start -->
+          <div class="fc-row">
+            <div class="fc-col-left"></div>
+            <div class="fc-col-right">
+              <div class="fc-node fc-start">K8sGPT 分析結果</div>
+              <div class="fc-arrow">↓</div>
+            </div>
+          </div>
+
+          <!-- Row 2: Decision 1 -->
+          <div class="fc-row">
+            <div class="fc-col-left"></div>
+            <div class="fc-col-right">
+              <div class="fc-node fc-decision">偵測到錯誤？</div>
+            </div>
+          </div>
+
+          <!-- Row 3: Branch 1 with connector -->
+          <div class="fc-row fc-row-branch">
+            <div class="fc-col-left fc-with-connector">
+              <div class="fc-connector fc-connector-from-right"></div>
+              <span class="fc-label">No</span>
+              <div class="fc-arrow">↓</div>
+              <div class="fc-node fc-end">結束</div>
+            </div>
+            <div class="fc-col-right">
+              <span class="fc-label">Yes</span>
+              <div class="fc-arrow">↓</div>
+              <div class="fc-node fc-decision">達修改次數上限？</div>
+            </div>
+          </div>
+
+          <!-- Row 4: Branch 2 with connector -->
+          <div class="fc-row fc-row-branch">
+            <div class="fc-col-left fc-with-connector">
+              <div class="fc-connector fc-connector-from-right"></div>
+              <span class="fc-label">Yes</span>
+              <div class="fc-arrow">↓</div>
+              <div class="fc-node fc-end">結束 (防止循環)</div>
+            </div>
+            <div class="fc-col-right">
+              <span class="fc-label">No</span>
+              <div class="fc-arrow">↓</div>
+              <div class="fc-node fc-action">Claude Code 動態產生修復腳本</div>
+            </div>
+          </div>
+
+          <!-- Row 5: Final -->
+          <div class="fc-row">
+            <div class="fc-col-left"></div>
+            <div class="fc-col-right">
+              <div class="fc-arrow">↓</div>
+              <div class="fc-node fc-process">自動執行修復指令</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>告警規則</th>
+              <th>觸發條件</th>
+              <th>嚴重等級</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>InstanceDown</td>
+              <td>實例離線超過 1 分鐘</td>
+              <td><span style="color: #f87171;">Critical</span></td>
+            </tr>
+            <tr>
+              <td>PodNotRunning</td>
+              <td>Pod 狀態非 Running</td>
+              <td><span style="color: #fbbf24;">Warning</span></td>
+            </tr>
+            <tr>
+              <td>PodRestartedMoreThanTwice</td>
+              <td>Pod 重啟次數 > 2</td>
+              <td><span style="color: #fbbf24;">Warning</span></td>
+            </tr>
+            <tr>
+              <td>NoAvailableReplicas</td>
+              <td>Deployment 無可用副本</td>
+              <td><span style="color: #f87171;">Critical</span></td>
+            </tr>
+            <tr>
+              <td>HighCpuUsage</td>
+              <td>CPU 使用率 > 80%</td>
+              <td><span style="color: #fbbf24;">Warning</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. VPN 連接架構 -->
+    <section class="section">
+      <h2 class="section-title"><span class="section-number">5.</span>VPN 混合雲連接</h2>
+
+      <div class="flowchart">
+        <div class="flowchart-title">IPSec VPN + BGP 連接架構</div>
+        <div class="system-flow">
+          <div class="system-node orange">AWS VPN Gateway<br><small>ASN: 64512</small></div>
+          <span class="system-arrow">⟷</span>
+          <div class="system-node purple">IPSec Tunnel<br><small>IKEv2 + AES-256</small></div>
+          <span class="system-arrow">⟷</span>
+          <div class="system-node blue">GCP HA VPN<br><small>ASN: 65000</small></div>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>參數</th>
+              <th>Phase 1 (IKE)</th>
+              <th>Phase 2 (IPSec)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>加密演算法</td>
+              <td>AES-256-CBC</td>
+              <td>AES-256-GCM</td>
+            </tr>
+            <tr>
+              <td>完整性</td>
+              <td>SHA-256</td>
+              <td>SHA-256</td>
+            </tr>
+            <tr>
+              <td>DH 群組</td>
+              <td>Group 14 (2048-bit)</td>
+              <td>Group 14 (PFS)</td>
+            </tr>
+            <tr>
+              <td>生存時間</td>
+              <td colspan="2">28800 秒 (8 小時)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-box success">
+        <div class="info-box-title">✅ BGP 狀態</div>
+        <div class="info-box-content">
+          Session: Established | AWS 通告: VPC CIDR | GCP 通告: Subnet CIDR | 路由: 雙向自動傳播
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 災難恢復流程 -->
+    <section class="section">
+      <h2 class="section-title"><span class="section-number">6.</span>災難恢復流程</h2>
+
+      <div class="info-box">
+        <div class="info-box-title">💡 設計理念</div>
+        <div class="info-box-content">
+          主要依靠 <strong>Control Center 的 AI Agent</strong> 進行自動偵測與修復。只有當 kubectl 完全無法使用、整個集群都無法訪問時，才會執行 Route53 DNS Failover 切換到 GCP 備援站點。
+        </div>
+      </div>
+
+      <div class="flowchart">
+        <div class="flowchart-title">故障處理決策流程</div>
+        <div class="fc-wrapper">
+          <!-- Start -->
+          <div class="fc-row">
+            <div class="fc-col-left"></div>
+            <div class="fc-col-right">
+              <div class="fc-node fc-start">🚨 告警觸發</div>
+              <div class="fc-arrow">↓</div>
+            </div>
+          </div>
+
+          <!-- K8sGPT Analysis -->
+          <div class="fc-row">
+            <div class="fc-col-left"></div>
+            <div class="fc-col-right">
+              <div class="fc-node fc-process">K8sGPT 分析問題</div>
+              <div class="fc-arrow">↓</div>
+            </div>
+          </div>
+
+          <!-- Decision: 集群可訪問? -->
+          <div class="fc-row">
+            <div class="fc-col-left"></div>
+            <div class="fc-col-right">
+              <div class="fc-node fc-decision">集群可訪問？<br><small>(kubectl 可用)</small></div>
+            </div>
+          </div>
+
+          <!-- Branch -->
+          <div class="fc-row fc-row-branch">
+            <div class="fc-col-left fc-with-connector">
+              <div class="fc-connector"></div>
+              <span class="fc-label">No (集群完全故障)</span>
+              <div class="fc-arrow">↓</div>
+              <div class="fc-node fc-end-warning">Route53 DNS Failover<br>切換至 GCP 備援</div>
+            </div>
+            <div class="fc-col-right">
+              <span class="fc-label">Yes</span>
+              <div class="fc-arrow">↓</div>
+              <div class="fc-node fc-action">Claude Code 產生修復腳本</div>
+              <div class="fc-arrow">↓</div>
+              <div class="fc-node fc-process">自動執行 kubectl 修復</div>
+              <div class="fc-arrow">↓</div>
+              <div class="fc-node fc-success">✅ 服務恢復</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 2rem;">
+        <div class="card" style="border-color: rgba(34, 197, 94, 0.3);">
+          <div style="font-weight: 600; color: #4ade80; margin-bottom: 1rem;">🤖 主要路徑：AI 自動修復</div>
+          <div class="info-box-content">
+            • K8sGPT 診斷問題原因<br>
+            • Claude Code 動態產生修復指令<br>
+            • 自動執行 kubectl 操作<br>
+            • 大多數故障可在此階段解決
+          </div>
+        </div>
+        <div class="card" style="border-color: rgba(239, 68, 68, 0.3);">
+          <div style="font-weight: 600; color: #f87171; margin-bottom: 1rem;">🔄 備援路徑：DNS Failover</div>
+          <div class="info-box-content">
+            • 僅當集群完全無法訪問時觸發<br>
+            • 確認 GCP MySQL 複製狀態<br>
+            • 提升 GCP MySQL 為 Primary<br>
+            • Route53 切換 DNS 到 GCP
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr); margin-top: 1.5rem;">
+        <div class="stat-card">
+          <div class="stat-value blue">< 5 分鐘</div>
+          <div class="stat-label">AI 自動修復 RTO</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value orange">10-15 分鐘</div>
+          <div class="stat-label">DNS Failover RTO</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. 專案總結 -->
+    <section class="section">
+      <h2 class="section-title"><span class="section-number">7.</span>專案總結</h2>
+
+      <div class="checklist">
+        <div class="checklist-item">
+          <div class="check-icon">✓</div>
+          <span class="checklist-text"><strong>高可用性</strong> - 雙雲備份，單點故障可自動切換</span>
+        </div>
+        <div class="checklist-item">
+          <div class="check-icon">✓</div>
+          <span class="checklist-text"><strong>資料安全</strong> - VPN 加密傳輸，私網資料庫複製</span>
+        </div>
+        <div class="checklist-item">
+          <div class="check-icon">✓</div>
+          <span class="checklist-text"><strong>即時同步</strong> - 資料庫複製延遲 < 1 秒</span>
+        </div>
+        <div class="checklist-item">
+          <div class="check-icon">✓</div>
+          <span class="checklist-text"><strong>智能監控</strong> - K8sGPT + Claude Code 自動修復</span>
+        </div>
+        <div class="checklist-item">
+          <div class="check-icon">✓</div>
+          <span class="checklist-text"><strong>成本優化</strong> - 使用經濟型實例與儲存</span>
+        </div>
+        <div class="checklist-item">
+          <div class="check-icon">✓</div>
+          <span class="checklist-text"><strong>完整 IaC</strong> - Terraform 100% 自動化部署</span>
+        </div>
+      </div>
+
+      <div class="info-box warning">
+        <div class="info-box-title">📋 維護建議</div>
+        <div class="info-box-content">
+          • 每週檢查資料庫複製狀態<br>
+          • 每月測試災難恢復流程<br>
+          • 定期審查 Prometheus 告警規則<br>
+          • 持續監控 VPN 隧道連接質量
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="doc-footer">
+      <p>AWS-GCP 混合雲高可用架構技術說明文檔</p>
+      <p>Version 1.0 | 2026-01-04</p>
+    </footer>
+  </div>
+
+  <script>
+    // Architecture Images Tab Switching
+    const archTabButtons = document.querySelectorAll('.arch-tab-button');
+    const archImageContents = document.querySelectorAll('.arch-image-content');
+
+    archTabButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const tabName = button.getAttribute('data-arch-tab');
+
+        archTabButtons.forEach(btn => btn.classList.remove('active'));
+        archImageContents.forEach(content => content.classList.remove('active'));
+
+        button.classList.add('active');
+        document.getElementById(tabName).classList.add('active');
+      });
+    });
+
+    // Modal functions for architecture images
+    function openArchModal(imageSrc) {
+      const modal = document.getElementById('archModal');
+      const modalImg = document.getElementById('archModalImage');
+      modal.classList.add('active');
+      modalImg.src = imageSrc;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeArchModal() {
+      const modal = document.getElementById('archModal');
+      modal.classList.remove('active');
+      document.body.style.overflow = 'auto';
+    }
+
+    // Close modal on escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeArchModal();
+      }
+    });
+
+    // Download image function
+    function downloadArchImage(imageSrc, filename) {
+      const link = document.createElement('a');
+      link.href = imageSrc;
+      link.download = filename || imageSrc;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      const activeTab = document.querySelector('.arch-tab-button.active');
+      const tabs = Array.from(archTabButtons);
+      const currentIndex = tabs.indexOf(activeTab);
+
+      if (e.key === 'ArrowLeft' && currentIndex > 0) {
+        tabs[currentIndex - 1].click();
+      } else if (e.key === 'ArrowRight' && currentIndex < tabs.length - 1) {
+        tabs[currentIndex + 1].click();
+      }
+    });
+  </script>
+</body>
+</html>
