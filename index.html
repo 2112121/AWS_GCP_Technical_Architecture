@@ -147,31 +147,6 @@
       line-height: 1.6;
     }
 
-    .arch-controls {
-      display: flex;
-      justify-content: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-
-    .arch-control-btn {
-      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
-      color: white;
-      border: none;
-      padding: 0.75rem 1.5rem;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      font-weight: 600;
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 12px rgba(139,92,246,0.3);
-    }
-
-    .arch-control-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(139,92,246,0.5);
-    }
-
     /* Modal */
     .arch-modal {
       display: none;
@@ -1083,6 +1058,106 @@
       border-color: rgba(255,255,255,0.2);
     }
 
+    /* Demo Videos */
+    .demo-videos {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+      margin: 2rem 0;
+    }
+
+    .demo-video-item {
+      background: linear-gradient(180deg, #1a1f2e 0%, #0f1419 100%);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 2rem;
+      transition: all 0.3s ease;
+    }
+
+    .demo-video-item:hover {
+      border-color: rgba(139,92,246,0.5);
+      transform: translateY(-5px);
+      box-shadow: 0 10px 30px rgba(139,92,246,0.2);
+    }
+
+    .demo-video-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .demo-video-header h3 {
+      color: #e5e7eb;
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+
+    .demo-video-header p {
+      color: #9ca3af;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    }
+
+    .video-wrapper video {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: pointer;
+    }
+
+    .repair-report-link {
+      display: flex;
+      justify-content: center;
+      margin-top: 2.5rem;
+    }
+
+    .report-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+      color: white;
+      text-decoration: none;
+      padding: 1rem 2.5rem;
+      border-radius: 50px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      box-shadow: 0 5px 20px rgba(139,92,246,0.4);
+    }
+
+    .report-button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 30px rgba(139,92,246,0.6);
+    }
+
+    @media (max-width: 768px) {
+      .demo-videos {
+        gap: 1.5rem;
+      }
+
+      .demo-video-item {
+        padding: 1.5rem;
+      }
+
+      .demo-video-header h3 {
+        font-size: 1.1rem;
+      }
+
+      .report-button {
+        padding: 0.875rem 2rem;
+        font-size: 0.95rem;
+      }
+    }
+
     /* Animation */
     @keyframes fadeIn {
       from { opacity: 0; }
@@ -1104,21 +1179,22 @@
       <p class="doc-subtitle">WordPress 跨雲災難復原技術說明文檔</p>
       <div class="doc-meta">
         <span>📅 2026-01-04</span>
-        <span>📄 Version 1.0</span>
+        <span>☸️ Kubernetes (EKS + Kubeadm)</span>
         <span>🏗️ Terraform IaC</span>
+        <span>🤖 K8sGPT + Claude AI</span>
       </div>
     </header>
 
     <!-- NEW: Architecture Images Section -->
     <section class="arch-images-section">
-      <h2 class="arch-images-title">📸 架構圖展示</h2>
+      <h2 class="arch-images-title">系統架構總覽</h2>
 
       <div class="arch-tabs">
         <button class="arch-tab-button active" data-arch-tab="overview-img">
-          📊 系統架構總覽圖
+          📊 整體架構
         </button>
         <button class="arch-tab-button" data-arch-tab="detailed-img">
-          🔍 詳細架構圖
+          🔍 AWS 主從集架構
         </button>
       </div>
 
@@ -1134,14 +1210,6 @@
           展示 AWS 主服務（EKS、RDS）與 GCP 備援環境（Kubeadm、MySQL Replica）的整體架構<br>
           包含 Route 53 流量管理、VPN 連接及 Claude AI 智能監控整合
         </p>
-        <div class="arch-controls">
-          <button class="arch-control-btn" onclick="openArchModal('architecture-overview.png')">
-            🔍 放大查看
-          </button>
-          <button class="arch-control-btn" onclick="downloadArchImage('architecture-overview.png', '系統架構總覽.png')">
-            📥 下載圖片
-          </button>
-        </div>
       </div>
 
       <!-- Detailed Image -->
@@ -1153,17 +1221,9 @@
                onclick="openArchModal(this.src)">
         </div>
         <p class="arch-image-caption">
-          完整的網路拓撲與服務組件配置，涵蓋 VPC 設計、子網規劃、<br>
+          AWS 主從集群的詳細架構圖，涵蓋 VPC 網路設計、子網規劃、<br>
           安全群組、ALB 負載均衡器、Terraform 自動化部署及 GitHub CI/CD 流程
         </p>
-        <div class="arch-controls">
-          <button class="arch-control-btn" onclick="openArchModal('architecture-detailed.png')">
-            🔍 放大查看
-          </button>
-          <button class="arch-control-btn" onclick="downloadArchImage('architecture-detailed.png', '詳細架構圖.png')">
-            📥 下載圖片
-          </button>
-        </div>
       </div>
     </section>
 
@@ -1173,178 +1233,9 @@
       <img class="arch-modal-content" id="archModalImage">
     </div>
 
-    <!-- 1. 架構總覽 -->
+    <!-- 1. 網路流量路徑 -->
     <section class="section">
-      <h2 class="section-title"><span class="section-number">1.</span>系統架構總覽</h2>
-
-      <div class="arch-diagram">
-        <div class="arch-grid">
-          <!-- AWS Section -->
-          <div class="cloud-section aws-section">
-            <div class="cloud-header">
-              <div class="cloud-logo aws-logo">AWS</div>
-              <div>
-                <div class="cloud-name aws-name">AWS 主站</div>
-                <div class="cloud-region">東京 ap-northeast-1</div>
-              </div>
-            </div>
-
-            <div class="component-box">
-              <div class="component-title">☸️ EKS Kubernetes Cluster</div>
-              <div class="component-desc">託管 K8s 容器編排平台</div>
-              <div class="component-tags">
-                <span class="tag">K8s 1.31</span>
-                <span class="tag">t3.medium × 2</span>
-                <span class="tag">Auto Scaling</span>
-              </div>
-            </div>
-
-            <div class="component-box">
-              <div class="component-title">🌐 應用服務</div>
-              <div class="component-tags">
-                <span class="tag">WordPress</span>
-                <span class="tag">Prometheus</span>
-                <span class="tag">Grafana</span>
-                <span class="tag">Alertmanager</span>
-                <span class="tag">K8sGPT</span>
-              </div>
-            </div>
-
-            <div class="component-box">
-              <div class="component-title">💾 RDS MySQL</div>
-              <div class="component-desc">託管關聯式資料庫 (Primary)</div>
-              <div class="component-tags">
-                <span class="tag">MySQL 8.0</span>
-                <span class="tag">db.t3.micro</span>
-                <span class="tag">Binlog: ROW</span>
-              </div>
-            </div>
-
-            <div class="component-box">
-              <div class="component-title">⚖️ Application Load Balancer</div>
-              <div class="component-desc">HTTP/HTTPS 流量入口</div>
-            </div>
-
-            <div class="component-box">
-              <div class="component-title">🔒 VPN Gateway</div>
-              <div class="component-desc">Site-to-Site VPN 端點</div>
-              <div class="component-tags">
-                <span class="tag">BGP 動態路由</span>
-                <span class="tag">IPSec IKEv2</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- VPN Connection -->
-          <div class="connection-section">
-            <div class="vpn-tunnel">
-              IPSec VPN
-            </div>
-            <div class="connection-label">BGP + 加密隧道</div>
-          </div>
-
-          <!-- GCP Section -->
-          <div class="cloud-section gcp-section">
-            <div class="cloud-header">
-              <div class="cloud-logo gcp-logo">GCP</div>
-              <div>
-                <div class="cloud-name gcp-name">GCP 災備站 (模擬地端)</div>
-                <div class="cloud-region">台灣 asia-east1</div>
-              </div>
-            </div>
-
-            <div class="component-box">
-              <div class="component-title">☸️ Kubeadm Kubernetes Cluster</div>
-              <div class="component-desc">自建 K8s 叢集 (模擬地端環境)</div>
-              <div class="component-tags">
-                <span class="tag">1 Master + 2 Workers</span>
-                <span class="tag">Calico CNI</span>
-                <span class="tag">NFS Storage</span>
-              </div>
-            </div>
-
-            <div class="component-box">
-              <div class="component-title">🌐 應用服務</div>
-              <div class="component-tags">
-                <span class="tag">WordPress (Standby)</span>
-                <span class="tag">MySQL Replica</span>
-              </div>
-            </div>
-
-            <div class="component-box">
-              <div class="component-title">💾 MySQL StatefulSet</div>
-              <div class="component-desc">自建資料庫 (Replica)</div>
-              <div class="component-tags">
-                <span class="tag">MySQL 8.0</span>
-                <span class="tag">Read-Only</span>
-                <span class="tag">Lag: 0s</span>
-              </div>
-            </div>
-
-            <div class="component-box">
-              <div class="component-title">🖥️ Control Center</div>
-              <div class="component-desc">AI 監控與自動修復中心</div>
-              <div class="component-tags">
-                <span class="tag">K8sGPT</span>
-                <span class="tag">Claude Code</span>
-                <span class="tag">Webhook</span>
-              </div>
-            </div>
-
-            <div class="component-box">
-              <div class="component-title">🔒 HA VPN Gateway</div>
-              <div class="component-desc">高可用 VPN 端點</div>
-              <div class="component-tags">
-                <span class="tag">Cloud Router</span>
-                <span class="tag">BGP Peering</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Data Flow -->
-        <div class="data-flow">
-          <span class="flow-item">RDS MySQL (Primary)</span>
-          <span class="flow-arrow">→</span>
-          <span class="flow-item">Binlog Replication</span>
-          <span class="flow-arrow">→</span>
-          <span class="flow-item">GCP MySQL (Replica)</span>
-          <span class="flow-arrow">|</span>
-          <span class="flow-item" style="color: #4ade80;">延遲 < 1 秒</span>
-        </div>
-      </div>
-
-      <div class="info-box">
-        <div class="info-box-title">💡 設計理念</div>
-        <div class="info-box-content">
-          由於沒有實體機房與企業級路由器可用，選擇在 GCP 上以「自己管理」的模式建立備援環境，模擬地端常見的維運條件。使用 <strong>Kubeadm 自建叢集</strong>（而非 GKE）、<strong>MySQL StatefulSet</strong>（而非 Cloud SQL）、<strong>NFS 共享儲存</strong>，讓整套 DR 架構具備可重現性，未來可直接套用到實際的地端機房。
-        </div>
-      </div>
-
-      <!-- Key Metrics -->
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-value green">< 1 秒</div>
-          <div class="stat-label">資料複製延遲</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value blue">10-15 分</div>
-          <div class="stat-label">RTO 目標</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value purple">99.9%</div>
-          <div class="stat-label">可用性目標</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-value orange">100%</div>
-          <div class="stat-label">IaC 自動化</div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. 網路流量路徑 -->
-    <section class="section">
-      <h2 class="section-title"><span class="section-number">2.</span>網路流量路徑</h2>
+      <h2 class="section-title"><span class="section-number">1.</span>網路流量路徑</h2>
 
       <div class="flowchart">
         <div class="flowchart-title">正常運作流量路徑</div>
@@ -1377,9 +1268,9 @@
       </div>
     </section>
 
-    <!-- 3. 資料庫複製架構 -->
+    <!-- 2. 資料庫複製架構 -->
     <section class="section">
-      <h2 class="section-title"><span class="section-number">3.</span>資料庫複製架構</h2>
+      <h2 class="section-title"><span class="section-number">2.</span>資料庫複製架構</h2>
 
       <div class="flowchart">
         <div class="flowchart-title">MySQL Binlog 複製流程</div>
@@ -1447,9 +1338,9 @@
       </div>
     </section>
 
-    <!-- 4. 監控與自動修復流程 -->
+    <!-- 3. 監控與自動修復流程 -->
     <section class="section">
-      <h2 class="section-title"><span class="section-number">4.</span>監控與 AI 自動修復流程</h2>
+      <h2 class="section-title"><span class="section-number">3.</span>監控與 AI 自動修復流程</h2>
 
       <div class="flowchart">
         <div class="flowchart-title">告警處理與自動修復流程</div>
@@ -1573,11 +1464,66 @@
           </tbody>
         </table>
       </div>
+
+      <!-- AI Auto-Repair Demos -->
+      <div class="info-box" style="background: rgba(139,92,246,0.1); border-left-color: #8b5cf6; margin-top: 3rem;">
+        <div class="info-box-title">🎬 AI 自動修復實際演示</div>
+        <div class="info-box-content">
+          以下是 K8sGPT + Claude Code 自動偵測並修復 Kubernetes 集群問題的實際案例演示
+        </div>
+      </div>
+
+      <div class="demo-videos">
+        <div class="demo-video-item">
+          <div class="demo-video-header">
+            <h3>🔴 OOMKilled 記憶體不足修復</h3>
+            <p>Pod 因記憶體不足被強制終止，AI 自動調整資源限制並重新部署</p>
+          </div>
+          <div class="video-wrapper">
+            <video controls>
+              <source src="OOMkill.mp4" type="video/mp4">
+              您的瀏覽器不支援影片播放
+            </video>
+          </div>
+        </div>
+
+        <div class="demo-video-item">
+          <div class="demo-video-header">
+            <h3>🔄 CrashLoopBackOff 修復</h3>
+            <p>容器持續崩潰重啟，AI 診斷配置錯誤並自動修正</p>
+          </div>
+          <div class="video-wrapper">
+            <video controls>
+              <source src="crahloopbackoff.mp4" type="video/mp4">
+              您的瀏覽器不支援影片播放
+            </video>
+          </div>
+        </div>
+
+        <div class="demo-video-item">
+          <div class="demo-video-header">
+            <h3>📊 ResourceQuota 超限修復</h3>
+            <p>資源配額超出限制，AI 自動調整配置以符合配額要求</p>
+          </div>
+          <div class="video-wrapper">
+            <video controls>
+              <source src="demo-rq.mp4" type="video/mp4">
+              您的瀏覽器不支援影片播放
+            </video>
+          </div>
+        </div>
+      </div>
+
+      <div class="repair-report-link">
+        <a href="https://www.notion.so/2d23b2b2a07b803bbaa9d05d579ebfd1?source=copy_link" target="_blank" class="report-button">
+          📋 查看完整實際修復報告
+        </a>
+      </div>
     </section>
 
-    <!-- 5. VPN 連接架構 -->
+    <!-- 4. VPN 連接架構 -->
     <section class="section">
-      <h2 class="section-title"><span class="section-number">5.</span>VPN 混合雲連接</h2>
+      <h2 class="section-title"><span class="section-number">4.</span>VPN 混合雲連接</h2>
 
       <div class="flowchart">
         <div class="flowchart-title">IPSec VPN + BGP 連接架構</div>
@@ -1631,9 +1577,9 @@
       </div>
     </section>
 
-    <!-- 6. 災難恢復流程 -->
+    <!-- 5. 災難恢復流程 -->
     <section class="section">
-      <h2 class="section-title"><span class="section-number">6.</span>災難恢復流程</h2>
+      <h2 class="section-title"><span class="section-number">5.</span>災難恢復流程</h2>
 
       <div class="info-box">
         <div class="info-box-title">💡 設計理念</div>
@@ -1723,11 +1669,44 @@
           <div class="stat-label">DNS Failover RTO</div>
         </div>
       </div>
+
+      <!-- Route53 Failover Demo -->
+      <div class="info-box warning" style="margin-top: 3rem;">
+        <div class="info-box-title">🎬 DNS Failover 實際演示</div>
+        <div class="info-box-content">
+          當 AWS 集群完全無法訪問時，Route53 自動將流量切換至 GCP 備援站點的實際操作過程
+        </div>
+      </div>
+
+      <div class="demo-videos">
+        <div class="demo-video-item" style="border-color: rgba(239,68,68,0.3);">
+          <div class="demo-video-header">
+            <h3>🔄 Route53 DNS Failover 流量切換</h3>
+            <p>模擬 AWS 主站完全故障情境，演示 Route53 健康檢查失敗後自動將流量切換至 GCP 備援站點，確保服務不中斷</p>
+          </div>
+          <div class="video-wrapper">
+            <video controls>
+              <source src="route53切換流量demo.mp4" type="video/mp4">
+              您的瀏覽器不支援影片播放
+            </video>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-box success" style="margin-top: 2rem;">
+        <div class="info-box-title">✅ 切換驗證重點</div>
+        <div class="info-box-content">
+          • Route53 健康檢查偵測到 AWS 主站異常<br>
+          • 自動更新 DNS 記錄指向 GCP 備援 IP<br>
+          • GCP MySQL 從 Replica 提升為 Primary<br>
+          • 用戶流量無感切換至備援站點
+        </div>
+      </div>
     </section>
 
-    <!-- 7. 專案總結 -->
+    <!-- 6. 專案總結 -->
     <section class="section">
-      <h2 class="section-title"><span class="section-number">7.</span>專案總結</h2>
+      <h2 class="section-title"><span class="section-number">6.</span>專案總結</h2>
 
       <div class="checklist">
         <div class="checklist-item">
@@ -1770,7 +1749,7 @@
     <!-- Footer -->
     <footer class="doc-footer">
       <p>AWS-GCP 混合雲高可用架構技術說明文檔</p>
-      <p>Version 1.0 | 2026-01-04</p>
+      <p>2026-01-04</p>
     </footer>
   </div>
 
@@ -1812,16 +1791,6 @@
         closeArchModal();
       }
     });
-
-    // Download image function
-    function downloadArchImage(imageSrc, filename) {
-      const link = document.createElement('a');
-      link.href = imageSrc;
-      link.download = filename || imageSrc;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
 
     // Keyboard navigation
     document.addEventListener('keydown', (e) => {
